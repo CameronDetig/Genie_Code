@@ -11,7 +11,7 @@ Two separate processes:
 Three external MCP servers connected at startup:
 - `@modelcontextprotocol/server-filesystem` (Node.js/npx) — file operations
 - `docs_server/server.py` (Python/FastMCP, name: `langchain-docs`) — LangChain docs RAG search
-- `@modelcontextprotocol/server-brave-search` (Node.js/npx) — web search (optional, requires Brave API key)
+- `tavily-mcp` (Node.js/npx) — web search (optional, requires Tavily API key)
 
 ## Key Conventions
 
@@ -60,8 +60,8 @@ Detailed specification files live in `specs/`. Read the relevant spec before mod
 
 ### Dependencies
 Core: langchain-core, langchain, langchain-anthropic, langchain-openai, langchain-ollama, langchain-groq, langchain-mcp-adapters, rich, pyfiglet, fastmcp, chromadb, langchain-huggingface, sentence-transformers, requests, beautifulsoup4
-External: Node.js (for `npx @modelcontextprotocol/server-filesystem` and `npx @modelcontextprotocol/server-brave-search`)
-Optional: Brave Search API key (for web search — stored in `~/.genie/config.json` under `api_keys.brave`)
+External: Node.js (for `npx @modelcontextprotocol/server-filesystem` and `npx tavily-mcp`)
+Optional: Tavily API key (for web search — stored in `~/.genie/config.json` under `api_keys.tavily`)
 
 ### Testing
 Tests in `tests/`. Use pytest. Mock LLM calls and subprocess for unit tests. Use `tmp_path` for filesystem operations.

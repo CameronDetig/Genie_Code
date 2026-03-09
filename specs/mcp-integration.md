@@ -24,13 +24,13 @@ Three MCP servers are connected at startup:
 - **Command:** `{sys.executable} {path_to_docs_server}/server.py`
 - **Purpose:** Provides `search_docs` RAG tool over indexed LangChain documentation
 
-#### 3. Brave Web Search Server (`@modelcontextprotocol/server-brave-search`)
+#### 3. Tavily Web Search Server (`tavily-mcp`)
 - **Type:** External Node.js package, run via npx
 - **Transport:** stdio
-- **Command:** `npx -y @modelcontextprotocol/server-brave-search`
-- **Environment:** Requires `BRAVE_API_KEY` environment variable
-- **Purpose:** Provides `brave_web_search` tool so the agent can search the internet
-- **Requires:** Free Brave Search API key (obtained from https://brave.com/search/api/)
+- **Command:** `npx -y tavily-mcp`
+- **Environment:** Requires `TAVILY_API_KEY` environment variable
+- **Purpose:** Provides `tavily_search` tool so the agent can search the internet
+- **Requires:** Free Tavily API key (obtained from https://app.tavily.com — 1,000 free searches/month)
 
 ---
 
@@ -39,7 +39,7 @@ Three MCP servers are connected at startup:
 Returns the configuration dict for `MultiServerMCPClient`:
 
 ```python
-def create_mcp_client_config(workspace: Path, brave_api_key: str | None = None) -> dict:
+def create_mcp_client_config(workspace: Path, tavily_api_key: str | None = None) -> dict:
     docs_server_path = Path(__file__).parent.parent.parent.parent / "docs_server" / "server.py"
 
     config = {
@@ -55,13 +55,13 @@ def create_mcp_client_config(workspace: Path, brave_api_key: str | None = None) 
         },
     }
 
-    # Only connect to Brave if an API key is configured
-    if brave_api_key:
-        config["brave_search"] = {
+    # Only connect to Tavily if an API key is configured
+    if tavily_api_key:
+        config["tavily_search"] = {
             "command": "npx",
-            "args": ["-y", "@modelcontextprotocol/server-brave-search"],
+            "args": ["-y", "tavily-mcp"],
             "transport": "stdio",
-            "env": {"BRAVE_API_KEY": brave_api_key},
+            "env": {"TAVILY_API_KEY": tavily_api_key},
         }
 
     return config
@@ -134,8 +134,8 @@ except FileNotFoundError:
     # Optionally: continue without filesystem tools (degraded mode)
 ```
 
-### Brave API key missing
-If no Brave API key is configured, the Brave search server is simply not started — the `brave_web_search` tool will not appear in the registry. The agent works fine without it. Users can add a Brave API key via `/configure`.
+### Tavily API key missing
+If no Tavily API key is configured, the Tavily search server is simply not started — the `tavily_search` tool will not appear in the registry. The agent works fine without it. Users can add a Tavily API key via `/configure`.
 
 ### Docs server not ready
 If the documentation hasn't been indexed yet (no `chroma_db/` directory), the docs server should start but `search_docs` should return a helpful message like "No documentation has been indexed yet."

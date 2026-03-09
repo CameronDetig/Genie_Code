@@ -61,13 +61,13 @@ User Input
 │ - Groq           │  │ - list_directory (MCP/fs)         │
 │                  │  │ - search_files (MCP/fs)           │
 │                  │  │ - search_docs (MCP/docs)          │
-│                  │  │ - brave_web_search (MCP/brave) *  │
+│                  │  │ - tavily_search (MCP/tavily) *    │
 └──────────────────┘  └──────────┬────────────────────────┘
-                                 │           * optional, requires Brave API key
+                                 │           * optional, requires Tavily API key
                     ┌────────────┼──────────────┐
                     │            │              │
                     ▼            ▼              ▼
-              Local Tools   MCP Filesystem  MCP langchain-docs  MCP Brave Search
+              Local Tools   MCP Filesystem  MCP langchain-docs  MCP Tavily Search
               (Python)      Server (npx)    Server (Python)     Server (npx, optional)
 ```
 

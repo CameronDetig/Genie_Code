@@ -21,7 +21,7 @@ Merges all tool sources into a single flat list:
 2. **MCP tools** (loaded from MCP servers via `langchain-mcp-adapters`):
    - Filesystem tools: `read_file`, `write_file`, `edit_file`, `list_directory`, `search_files`, `get_file_info`, etc.
    - Documentation tools: `search_docs`
-   - Web search tools: `brave_web_search` (only present if Brave API key is configured)
+   - Web search tools: `tavily_search` (only present if Tavily API key is configured)
 
 **Returns:** `list[BaseTool]` — all tools merged into one list, ready to pass to `llm.bind_tools()`.
 
@@ -178,15 +178,15 @@ See `specs/langchain-docs-mcp-server.md` for full details.
 
 ## MCP Tools (Web Search)
 
-From `@modelcontextprotocol/server-brave-search`. Only available if a Brave API key is configured.
+From `tavily-mcp`. Only available if a Tavily API key is configured.
 
 | Tool | Description |
 |------|-------------|
-| `brave_web_search` | Search the web using Brave Search. Returns titles, URLs, and snippets. |
+| `tavily_search` | Search the web using Tavily Search. Returns titles, URLs, and snippets. |
 
-**When to use:** The agent should prefer `search_docs` for LangChain-specific questions (faster, no API cost). Use `brave_web_search` for general programming questions, finding packages, looking up error messages, or anything not covered by the indexed docs.
+**When to use:** The agent should prefer `search_docs` for LangChain-specific questions (faster, no API cost). Use `tavily_search` for general programming questions, finding packages, looking up error messages, or anything not covered by the indexed docs.
 
-**API key setup:** Users obtain a free Brave Search API key from the Brave Search API dashboard and configure it via `/configure` or by adding `"brave_api_key"` to `~/.genie/config.json`.
+**API key setup:** Users obtain a free Tavily API key from https://app.tavily.com (1,000 free searches/month) and configure it via `/configure` or by adding `"tavily_api_key"` to `~/.genie/config.json`.
 
 ---
 
