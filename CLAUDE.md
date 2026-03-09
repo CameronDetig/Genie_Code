@@ -1,12 +1,17 @@
 # Genie Code — Claude Code Instructions
 
 ## Project Overview
-Genie Code is a CLI AI coding assistant built in Python for a university Generative AI course (ITCS 5010). It is a learning project — code must be clean, well-commented, and easy to understand. Prioritize clarity over cleverness.
+Genie Code is a CLI AI coding assistant built in Python. Code must be clean, well-commented, and easy to understand. Prioritize clarity over cleverness.
 
 ## Architecture
 Two separate processes:
 1. **CLI Agent** (`src/genie/`) — REPL + agent loop + tools, uses LangChain for LLM abstraction
-2. **Docs MCP Server** (`docs_server/`) — FastMCP server wrapping a LangChain RAG pipeline over LangChain documentation
+2. **LangChain Docs MCP Server** (`docs_server/`) — FastMCP server named `langchain-docs`, wraps a LangChain RAG pipeline over scraped LangChain documentation
+
+Three external MCP servers connected at startup:
+- `@modelcontextprotocol/server-filesystem` (Node.js/npx) — file operations
+- `docs_server/server.py` (Python/FastMCP, name: `langchain-docs`) — LangChain docs RAG search
+- `@modelcontextprotocol/server-brave-search` (Node.js/npx) — web search (optional, requires Brave API key)
 
 ## Key Conventions
 
@@ -47,14 +52,16 @@ Detailed specification files live in `specs/`. Read the relevant spec before mod
 - `specs/config.md` — Configuration system
 - `specs/tools.md` — Tool registry and individual tools
 - `specs/mcp-integration.md` — MCP client setup
-- `specs/docs-server.md` — Documentation RAG server
+- `specs/langchain-docs-mcp-server.md` — LangChain Docs MCP server (RAG)
+- `specs/prompts.md` — System prompt construction
 - `specs/session.md` — Session management
 - `specs/cli.md` — REPL and slash commands
 - `specs/streaming.md` — LLM streaming with Rich
 
 ### Dependencies
-Core: langchain-core, langchain, langchain-anthropic, langchain-openai, langchain-ollama, langchain-groq, langchain-mcp-adapters, rich, fastmcp, chromadb, langchain-huggingface, sentence-transformers
-External: Node.js (for `npx @modelcontextprotocol/server-filesystem`)
+Core: langchain-core, langchain, langchain-anthropic, langchain-openai, langchain-ollama, langchain-groq, langchain-mcp-adapters, rich, pyfiglet, fastmcp, chromadb, langchain-huggingface, sentence-transformers, requests, beautifulsoup4
+External: Node.js (for `npx @modelcontextprotocol/server-filesystem` and `npx @modelcontextprotocol/server-brave-search`)
+Optional: Brave Search API key (for web search — stored in `~/.genie/config.json` under `api_keys.brave`)
 
 ### Testing
 Tests in `tests/`. Use pytest. Mock LLM calls and subprocess for unit tests. Use `tmp_path` for filesystem operations.

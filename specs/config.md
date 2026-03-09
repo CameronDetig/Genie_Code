@@ -24,7 +24,8 @@ The `~/.genie/` directory is created automatically on first run.
   "api_keys": {
     "anthropic": "sk-ant-...",
     "openai": "sk-...",
-    "groq": "gsk_..."
+    "groq": "gsk_...",
+    "brave": "BSA..."
   }
 }
 ```
@@ -33,7 +34,8 @@ The `~/.genie/` directory is created automatically on first run.
 |-------|------|----------|-------------|
 | `provider` | string | yes | One of: `"anthropic"`, `"openai"`, `"ollama"`, `"groq"` |
 | `model` | string | yes | Model identifier for the chosen provider |
-| `api_keys` | object | yes | Map of provider name → API key string. Ollama has no key. |
+| `api_keys` | object | yes | Map of service name → API key string. Ollama has no key. |
+| `api_keys.brave` | string | no | Brave Search API key. Optional — web search is disabled if absent. |
 
 ---
 
@@ -78,7 +80,8 @@ Interactive wizard that prompts the user for configuration. Uses Rich prompts fo
 2. **Select provider:** Present numbered list of providers. User picks one.
 3. **Enter API key:** Prompt for API key (password-style input, hidden). Skip for Ollama.
 4. **Select model:** Show default model for the chosen provider. User can accept default or enter a custom model name.
-5. Build config dict, call `save_config()`, return config.
+5. **Brave Search (optional):** Ask "Would you like to enable web search? (requires a free Brave API key)". If yes, prompt for the key. If no, skip.
+6. Build config dict, call `save_config()`, return config.
 
 **Rich UI elements:**
 - Use `rich.prompt.Prompt` for text input

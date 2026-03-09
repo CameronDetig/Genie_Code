@@ -9,7 +9,7 @@ The agent connects to MCP (Model Context Protocol) servers to gain tool capabili
 
 ### MCP Servers
 
-Two MCP servers are connected at startup:
+Three MCP servers are connected at startup:
 
 #### 1. Filesystem Server (`@modelcontextprotocol/server-filesystem`)
 - **Type:** External Node.js package, run via npx
@@ -18,11 +18,19 @@ Two MCP servers are connected at startup:
 - **Purpose:** Provides file read/write/edit/list/search tools
 - **Scope:** Restricted to the workspace directory (passed as argument)
 
-#### 2. Documentation Server (`docs_server/server.py`)
-- **Type:** Custom Python FastMCP server (part of this project)
+#### 2. LangChain Docs Server (`docs_server/server.py`)
+- **Type:** Custom Python FastMCP server named `langchain-docs` (part of this project)
 - **Transport:** stdio
 - **Command:** `{sys.executable} {path_to_docs_server}/server.py`
-- **Purpose:** Provides `search_docs` RAG tool over LangChain documentation
+- **Purpose:** Provides `search_docs` RAG tool over indexed LangChain documentation
+
+#### 3. Brave Web Search Server (`@modelcontextprotocol/server-brave-search`)
+- **Type:** External Node.js package, run via npx
+- **Transport:** stdio
+- **Command:** `npx -y @modelcontextprotocol/server-brave-search`
+- **Environment:** Requires `BRAVE_API_KEY` environment variable
+- **Purpose:** Provides `brave_web_search` tool so the agent can search the internet
+- **Requires:** Free Brave Search API key (obtained from https://brave.com/search/api/)
 
 ---
 
@@ -31,10 +39,10 @@ Two MCP servers are connected at startup:
 Returns the configuration dict for `MultiServerMCPClient`:
 
 ```python
-def create_mcp_client_config(workspace: Path) -> dict:
+def create_mcp_client_config(workspace: Path, brave_api_key: str | None = None) -> dict:
     docs_server_path = Path(__file__).parent.parent.parent.parent / "docs_server" / "server.py"
 
-    return {
+    config = {
         "filesystem": {
             "command": "npx",
             "args": ["-y", "@modelcontextprotocol/server-filesystem", str(workspace)],
@@ -46,6 +54,17 @@ def create_mcp_client_config(workspace: Path) -> dict:
             "transport": "stdio",
         },
     }
+
+    # Only connect to Brave if an API key is configured
+    if brave_api_key:
+        config["brave_search"] = {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-brave-search"],
+            "transport": "stdio",
+            "env": {"BRAVE_API_KEY": brave_api_key},
+        }
+
+    return config
 ```
 
 ### Function: `async get_mcp_tools(client: MultiServerMCPClient) -> list[BaseTool]`
@@ -114,6 +133,9 @@ except FileNotFoundError:
     console.print("Install Node.js from https://nodejs.org/")
     # Optionally: continue without filesystem tools (degraded mode)
 ```
+
+### Brave API key missing
+If no Brave API key is configured, the Brave search server is simply not started — the `brave_web_search` tool will not appear in the registry. The agent works fine without it. Users can add a Brave API key via `/configure`.
 
 ### Docs server not ready
 If the documentation hasn't been indexed yet (no `chroma_db/` directory), the docs server should start but `search_docs` should return a helpful message like "No documentation has been indexed yet."

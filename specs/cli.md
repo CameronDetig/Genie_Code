@@ -26,7 +26,7 @@ The top-level async function that wires everything together.
 1. **Load config** — `load_config()` or `first_run_setup()` if first run
 2. **Create LLM** — `create_llm(config)`
 3. **Determine workspace** — `Path.cwd()` (directory where `genie` was invoked)
-4. **Ensure workspace dirs** — Create `.genie/` and `.genie/sessions/` if needed
+4. **Ensure workspace dirs** — Create `.genie/` and `.genie/sessions/` if needed; add `.genie/` to `.gitignore` if not already present
 5. **Display welcome banner** — App name, version, workspace path
 6. **Start MCP client** — `async with MultiServerMCPClient(config) as client:`
 7. **Build tool registry** — Merge MCP tools with local tools
@@ -83,10 +83,31 @@ Exit the assistant cleanly.
 - Return from REPL loop (triggers MCP client shutdown via context manager exit)
 
 ### `/configure`
-Re-run the configuration wizard.
+Re-run the full configuration wizard.
 - Call `first_run_setup()`
-- Recreate the LLM with new config
+- Updates provider, model, and all API keys
 - Print confirmation
+
+### `/model`
+Quickly switch the LLM provider and/or model without re-running the full config wizard. Changes take effect immediately for the next message — conversation history is preserved.
+
+**Usage:**
+```
+/model                          # Interactive picker (show current, list options)
+/model anthropic                # Switch provider, keep current model or use default
+/model anthropic claude-opus-4-6  # Switch provider and model in one command
+/model ollama qwen3-coder       # Switch to a local Ollama model
+```
+
+**Behavior:**
+1. If called with no arguments: show current provider/model, present interactive numbered list of providers with their default models. User picks one or enters a custom model name.
+2. If called with a provider name only: switch to that provider's default model (from the defaults table in `specs/config.md`). Prompt for an API key if one isn't already saved for that provider.
+3. If called with both provider and model: switch immediately, no prompts (assumes the API key is already configured).
+4. Recreate the LLM instance via `create_llm()` and rebind tools via `llm.bind_tools(all_tools)`.
+5. Update `config['provider']` and `config['model']` and call `save_config()` so the new selection persists across restarts.
+6. Print confirmation: `Switched to anthropic / claude-opus-4-6`
+
+**Note:** This does NOT change the API key. If the user switches to a provider they haven't configured a key for, prompt them for it and save it.
 
 ### `/resume`
 Show previous sessions and offer to load one.
@@ -105,11 +126,12 @@ Initialize the workspace for the agent.
 Show available commands.
 ```
 Available commands:
-  /quit       - Exit the assistant
-  /configure  - Reconfigure API keys and provider
-  /resume     - Resume a previous session
-  /init       - Initialize workspace for the assistant
-  /help       - Show this help message
+  /quit            - Exit the assistant
+  /model [p] [m]   - Switch LLM provider/model (e.g. /model anthropic claude-opus-4-6)
+  /configure       - Reconfigure API keys and providers
+  /resume          - Resume a previous session
+  /init            - Initialize workspace for the assistant
+  /help            - Show this help message
 ```
 
 ### Unknown command
@@ -122,19 +144,47 @@ Unknown command: /foo. Type /help for available commands.
 
 ## Welcome Banner
 
-Displayed on startup:
+Displayed on startup using pyfiglet for the ASCII art logo, wrapped in a Rich `Panel` for the metadata.
 
-```
-╭──────────────────────────────────────╮
-│         🧞 Genie Code v0.1.0        │
-│                                      │
-│  Workspace: /path/to/project         │
-│  Provider:  anthropic                │
-│  Model:     claude-sonnet-4-20250514       │
-╰──────────────────────────────────────╯
+**Implementation:**
+```python
+import pyfiglet
+from rich.panel import Panel
+from rich.text import Text
+
+def print_banner(config: dict, workspace: Path, version: str):
+    # Generate ASCII art logo with pyfiglet
+    logo = pyfiglet.figlet_format("Genie Code", font="slant")
+
+    # Combine logo + metadata in a Rich Panel
+    content = Text(logo, style="bold cyan")
+    content.append(f"\n  Workspace : {workspace}\n", style="white")
+    content.append(f"  Provider  : {config['provider']}\n", style="white")
+    content.append(f"  Model     : {config['model']}\n", style="white")
+    content.append(f"  Version   : v{version}", style="dim")
+
+    console.print(Panel(content, border_style="cyan", padding=(0, 2)))
 ```
 
-Built with Rich `Panel`.
+**Example output (font: "slant"):**
+```
+╭────────────────────────────────────────────────────────╮
+│    ______           _        ______          __        │
+│   / ____/__  ____  (_)__    / ____/___  ____/ /__      │
+│  / / __/ _ \/ __ \/ / _ \  / /   / __ \/ __  / _ \    │
+│ / /_/ /  __/ / / / /  __/ / /___/ /_/ / /_/ /  __/    │
+│ \____/\___/_/ /_/_/\___/  \____/\____/\__,_/\___/     │
+│                                                        │
+│  Workspace : /path/to/project                          │
+│  Provider  : anthropic                                 │
+│  Model     : claude-sonnet-4-20250514                  │
+│  Version   : v0.1.0                                    │
+╰────────────────────────────────────────────────────────╯
+```
+
+**Font choice:** `"slant"` is the default. Other good options: `"big"`, `"banner3-D"`, `"doom"`. The font can be a constant in `cli.py` — no need to make it configurable.
+
+Add `pyfiglet` to `pyproject.toml` dependencies.
 
 ---
 

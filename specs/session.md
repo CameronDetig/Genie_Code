@@ -86,19 +86,29 @@ Each LangChain message type maps to a JSON role:
 
 ## Functions
 
-### `save_session(messages: list[BaseMessage], workspace: Path) -> Path`
+### `save_session(messages: list[BaseMessage], workspace: Path, session_path: Path | None = None) -> Path`
 
 Saves the current conversation to a JSON file.
 
+**Parameters:**
+- `messages` — Full conversation history from `agent.messages`
+- `workspace` — Current workspace directory
+- `session_path` — If provided, overwrite this existing session file. If `None`, generate a new filename.
+
 **Behavior:**
 1. Determine the session filename:
-   - If this is an existing session (file already exists), overwrite it
-   - If new, generate filename from current timestamp + first user message slug
+   - If `session_path` is provided (i.e., we are continuing an existing session), overwrite it
+   - If `session_path` is `None` (new session): generate filename from current timestamp + slug of the first `HumanMessage` content
 2. Serialize each message to the JSON schema above
 3. Write to `.genie/sessions/{filename}`
-4. Return the path to the saved file
+4. Return the path to the saved file (caller stores this as `current_session_path` and passes it on subsequent saves)
 
-**Called:** After every user→agent exchange in the REPL (not after every single message, but after each complete `agent.run()` call).
+**Called:** After every user→agent exchange in the REPL. The REPL tracks `current_session_path` and passes it on each call after the first save:
+```python
+current_session_path = None
+# ... after agent.run():
+current_session_path = save_session(agent.messages, workspace, current_session_path)
+```
 
 ### `load_session(path: Path) -> list[BaseMessage]`
 

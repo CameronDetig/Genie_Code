@@ -16,8 +16,8 @@ Two separate processes running locally:
 ### Process 1: CLI Coding Agent
 A REPL that maintains conversation history, sends tasks to an LLM via LangChain, executes tool calls in a loop, and streams output to the terminal using Rich.
 
-### Process 2: Documentation MCP Server
-A separate Python process built with FastMCP that wraps a LangChain RAG pipeline over indexed LangChain documentation. Exposes a single tool `search_docs(query)`. Uses ChromaDB for persistent vector storage (built once on first run).
+### Process 2: LangChain Docs MCP Server (`langchain-docs`)
+A separate Python process built with FastMCP, named `langchain-docs`. Wraps a LangChain RAG pipeline over LangChain documentation scraped from `docs.langchain.com`. Exposes a single tool `search_docs(query)`. Uses ChromaDB for persistent vector storage (built once on first run).
 
 ### Process Communication
 The agent communicates with MCP servers via stdio transport using the MCP protocol. The `langchain-mcp-adapters` library handles the connection, tool schema retrieval, and tool invocation routing.
@@ -51,23 +51,24 @@ User Input
            │                      │
            ▼                      ▼
 ┌──────────────────┐  ┌──────────────────────────────┐
-│ LangChain LLM    │  │ Tool Registry                │
-│ (init_chat_model) │  │ - run_command (local)        │
-│                  │  │ - write_plan (local)          │
-│ Providers:       │  │ - update_plan (local)         │
-│ - Anthropic      │  │ - read_file (MCP/filesystem)  │
-│ - OpenAI         │  │ - write_file (MCP/filesystem)  │
-│ - Ollama         │  │ - edit_file (MCP/filesystem)   │
-│ - Groq           │  │ - list_directory (MCP/fs)     │
-│                  │  │ - search_files (MCP/fs)       │
-│                  │  │ - search_docs (MCP/docs)      │
-└──────────────────┘  └──────────┬───────────────────┘
-                                 │
-                    ┌────────────┼────────────┐
-                    │            │            │
-                    ▼            ▼            ▼
-              Local Tools   MCP Filesystem  MCP Docs
-              (Python)      Server (npx)    Server (Python)
+│ LangChain LLM    │  │ Tool Registry                    │
+│ (init_chat_model) │  │ - run_command (local)            │
+│                  │  │ - write_plan (local)              │
+│ Providers:       │  │ - update_plan (local)             │
+│ - Anthropic      │  │ - read_file (MCP/filesystem)      │
+│ - OpenAI         │  │ - write_file (MCP/filesystem)     │
+│ - Ollama         │  │ - edit_file (MCP/filesystem)      │
+│ - Groq           │  │ - list_directory (MCP/fs)         │
+│                  │  │ - search_files (MCP/fs)           │
+│                  │  │ - search_docs (MCP/docs)          │
+│                  │  │ - brave_web_search (MCP/brave) *  │
+└──────────────────┘  └──────────┬────────────────────────┘
+                                 │           * optional, requires Brave API key
+                    ┌────────────┼──────────────┐
+                    │            │              │
+                    ▼            ▼              ▼
+              Local Tools   MCP Filesystem  MCP langchain-docs  MCP Brave Search
+              (Python)      Server (npx)    Server (Python)     Server (npx, optional)
 ```
 
 ---
@@ -125,9 +126,11 @@ genie_code/                          # Project root
 │           └── mcp_client.py        # MCP server connections
 ├── docs_server/
 │   ├── __init__.py
-│   ├── server.py                    # FastMCP documentation server
+│   ├── server.py                    # FastMCP langchain-docs server
 │   ├── indexer.py                   # RAG indexing pipeline
-│   └── chroma_db/                   # Persisted vector store
+│   ├── scraper.py                   # Web scraper for docs.langchain.com
+│   ├── docs/                        # Scraped docs (gitignored, generated)
+│   └── chroma_db/                   # Persisted vector store (gitignored, generated)
 └── tests/
 ```
 
