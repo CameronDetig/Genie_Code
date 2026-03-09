@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "genie-code"
+version = "0.1.0"
+description = "Terminal-based AI coding agent"
+requires-python = ">=3.11"
+dependencies = [
+    # LangChain core + providers
+    "langchain-core",
+    "langchain",
+    "langchain-anthropic",
+    "langchain-openai",
+    "langchain-ollama",
+    "langchain-groq",
+    "langchain-community",
+
+    # LangChain MCP adapter (connects to MCP servers as LangChain tools)
+    "langchain-mcp-adapters",
+
+    # LangChain RAG dependencies (for docs_server)
+    "langchain-huggingface",
+    "sentence-transformers",
+    "chromadb",
+
+    # MCP server framework (for docs_server/server.py)
+    "fastmcp",
+
+    # Terminal UI
+    "rich",
+    "pyfiglet",
+
+    # Web scraping (for docs_server/scraper.py)
+    "requests",
+    "beautifulsoup4",
+
+    # Utilities
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+]
+
+[project.scripts]
+# This is how `genie` becomes a terminal command after `pipx install .`
+genie = "genie.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

@@ -1,3 +1,44 @@
-.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Type checking / linting
+.mypy_cache/
+.ruff_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Genie runtime artifacts (generated at runtime, workspace-specific)
+.genie/
+
+# Docs server generated artifacts (built by scraper/indexer, not committed)
+docs_server/docs/
+docs_server/chroma_db/
+
+# Environment files (never commit secrets)
 .env
-.venv
+.env.*
+
+# macOS
+.DS_Store
