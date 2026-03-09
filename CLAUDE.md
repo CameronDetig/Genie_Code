@@ -23,7 +23,7 @@ Three external MCP servers connected at startup:
 - Package: `src/genie/`
 
 ### Code Style
-- Python 3.11+
+- Python 3.12+
 - Async throughout (MCP and streaming require it). `asyncio.run()` only at the CLI entry point.
 - Use LangChain message types everywhere: `HumanMessage`, `AIMessage`, `ToolMessage`, `SystemMessage`
 - Use `init_chat_model(f"{provider}:{model}")` for LLM instantiation — no custom provider layer

@@ -1,12 +1,12 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "genie-code"
 version = "0.1.0"
 description = "Terminal-based AI coding agent"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     # LangChain core + providers
     "langchain-core",
@@ -24,6 +24,7 @@ dependencies = [
     "langchain-huggingface",
     "sentence-transformers",
     "chromadb",
+    "langchain-chroma",
 
     # MCP server framework (for docs_server/server.py)
     "fastmcp",
@@ -59,4 +60,4 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"

@@ -14,12 +14,41 @@ import json
 
 from langchain_core.messages import AIMessage
 from rich.console import Console
+
+# Import here to avoid a circular import (utils has no deps on streaming)
+from genie.utils import extract_text
 from rich.live import Live
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.syntax import Syntax
+from rich.table import Table
+from rich.text import Text
 
 console = Console()
+
+# Maps substrings in tool names to a (icon, border color) pair.
+# Used by display_tool_call to give each tool category a distinct look.
+_TOOL_STYLES: list[tuple[str, str, str]] = [
+    ("run_command",  "⚡", "yellow"),
+    ("write",        "✏️ ", "green"),
+    ("edit",         "✏️ ", "green"),
+    ("create",       "✏️ ", "green"),
+    ("read",         "📄", "blue"),
+    ("list",         "📁", "blue"),
+    ("directory",    "📁", "blue"),
+    ("search_docs",  "📚", "cyan"),
+    ("search",       "🔍", "cyan"),
+    ("plan",         "🗂️ ", "magenta"),
+]
+
+
+def _tool_style(name: str) -> tuple[str, str]:
+    """Return (icon, border_color) for a given tool name."""
+    lower = name.lower()
+    for keyword, icon, color in _TOOL_STYLES:
+        if keyword in lower:
+            return icon, color
+    return "🔧", "blue"
 
 
 async def stream_response(llm_with_tools, messages: list) -> AIMessage:
@@ -63,9 +92,11 @@ async def stream_response(llm_with_tools, messages: list) -> AIMessage:
                 full_message = full_message + chunk
 
             # Update the display with whatever text has accumulated so far.
-            # During tool-call-only responses, .content stays empty — that's fine.
-            if full_message.content:
-                live.update(Markdown(str(full_message.content)))
+            # extract_text handles Anthropic's list-of-blocks format so the
+            # Live panel never shows a raw Python repr.
+            text = extract_text(full_message.content)
+            if text:
+                live.update(Markdown(text))
 
     # Handle the edge case of an empty stream (shouldn't happen in practice,
     # but being defensive prevents AttributeError on full_message.content)
@@ -75,29 +106,46 @@ async def stream_response(llm_with_tools, messages: list) -> AIMessage:
     # Convert AIMessageChunk → AIMessage. The chunk has everything we need;
     # we just want the clean AIMessage type for consistency throughout the codebase.
     return AIMessage(
-        content=full_message.content or "",
+        content=extract_text(full_message.content),
         tool_calls=full_message.tool_calls,
     )
 
 
 def display_tool_call(name: str, args: dict) -> None:
-    """Show a Rich panel with the tool name and its arguments (JSON-formatted).
+    """Show a Rich panel with the tool name and its arguments.
 
-    Called just before a tool is executed so the user can see what the agent
-    is about to do. The blue border signals an outgoing tool call.
+    Instead of raw JSON, arguments are rendered as a compact key → value table
+    so they're easy to scan at a glance. The border color changes based on tool
+    category (blue = file read, green = write/edit, yellow = shell, cyan = search).
 
     Example output:
-        ╭─ 🔧 read_file ───────────────────────────╮
-        │ {                                         │
-        │   "path": "src/main.py"                   │
-        │ }                                         │
-        ╰───────────────────────────────────────────╯
+        ╭─ 📄 read_file ───────────────────────╮
+        │  path    src/genie/agent.py           │
+        ╰───────────────────────────────────────╯
     """
-    args_str = json.dumps(args, indent=2)
+    icon, color = _tool_style(name)
+
+    if not args:
+        content: object = Text("(no arguments)", style="dim")
+    else:
+        # Build a two-column table: key (dim) | value (white)
+        # No borders or headers — keeps it clean and compact.
+        table = Table.grid(padding=(0, 2))
+        table.add_column(style="bold dim", no_wrap=True)
+        table.add_column(style="white")
+        for key, val in args.items():
+            # Truncate very long inline values so the panel stays readable.
+            val_str = str(val)
+            if len(val_str) > 200:
+                val_str = val_str[:197] + "…"
+            table.add_row(key, val_str)
+        content = table
+
     panel = Panel(
-        Syntax(args_str, "json", theme="monokai"),
-        title=f"🔧 {name}",
-        border_style="blue",
+        content,
+        title=f"[bold {color}]{icon} {name}[/bold {color}]",
+        border_style=color,
+        padding=(0, 1),
     )
     console.print(panel)
 
@@ -108,15 +156,36 @@ def display_tool_result(name: str, result: str) -> None:
     Called after a tool completes. The dim border signals incoming data.
     Long results are already truncated by the agent loop before reaching here.
 
+    If the result looks like JSON it is syntax-highlighted; otherwise shown as
+    plain text. A subtle truncation notice appears when the result was cut short.
+
     Example output:
-        ╭─ 📋 Result: read_file ───────────────────╮
-        │ def main():                               │
-        │     print("hello world")                  │
-        ╰───────────────────────────────────────────╯
+        ╭─ ↩ read_file ─────────────────────────────╮
+        │ def main():                                │
+        │     print("hello world")                   │
+        ╰────────────────────────────────────────────╯
     """
+    stripped = result.strip()
+    truncated = result.endswith("…") or result.endswith("...")
+
+    # Auto-detect JSON so it gets syntax highlighting instead of plain text.
+    if stripped.startswith(("{", "[")):
+        try:
+            json.loads(stripped)
+            content: object = Syntax(stripped, "json", theme="monokai", word_wrap=True)
+        except json.JSONDecodeError:
+            content = result
+    else:
+        content = result
+
+    # Subtle footer note when the agent loop truncated a long result.
+    title = f"[dim]↩ {name}[/dim]"
+    subtitle = "[dim italic]result truncated[/dim italic]" if truncated else None
+
     panel = Panel(
-        result,
-        title=f"📋 Result: {name}",
+        content,
+        title=title,
+        subtitle=subtitle,
         border_style="dim",
         padding=(0, 1),
     )

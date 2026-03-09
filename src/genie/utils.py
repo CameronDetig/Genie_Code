@@ -5,6 +5,28 @@
 from pathlib import Path
 
 
+def extract_text(content) -> str:
+    """Extract a plain string from LangChain message content.
+
+    LangChain (especially with Anthropic) sometimes returns content as a list
+    of typed blocks rather than a bare string:
+        [{'type': 'text', 'text': 'Hello!'}, {'type': 'tool_use', ...}]
+
+    Calling str() on that list produces an ugly Python repr. This function
+    pulls out only the 'text' blocks and joins them, falling back to str()
+    for anything unexpected.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            block.get("text", "")
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    return str(content)
+
+
 def truncate(text: str, max_chars: int = 2000) -> str:
     """Truncate a string to max_chars, appending a note about the original length.
 

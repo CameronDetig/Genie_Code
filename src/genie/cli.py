@@ -224,7 +224,7 @@ async def repl_loop(agent, workspace: Path, config: dict) -> None:
 
     while True:
         try:
-            user_input = input("\n🧞 > ").strip()
+            user_input = input("\n> ").strip()
         except (EOFError, KeyboardInterrupt):
             # Ctrl+D or Ctrl+C — exit cleanly
             console.print("\n[dim]Goodbye![/dim]")
@@ -289,25 +289,28 @@ async def async_main() -> None:
     mcp_config = create_mcp_client_config(workspace, tavily_api_key=tavily_key)
 
     try:
-        async with MultiServerMCPClient(mcp_config) as mcp_client:
-            mcp_tools = await mcp_client.get_tools()
-            all_tools = build_tool_registry(mcp_tools, workspace)
+        # langchain-mcp-adapters 0.1.0 removed context manager support.
+        # Instantiate directly and call get_tools() — this starts the server
+        # subprocesses and keeps the connections alive for the session.
+        mcp_client = MultiServerMCPClient(mcp_config)
+        mcp_tools = await mcp_client.get_tools()
+        all_tools = build_tool_registry(mcp_tools, workspace)
 
-            # 7. Build system prompt (includes GENIE.md and memory.md if present)
-            system_prompt = build_system_prompt(workspace)
+        # 7. Build system prompt (includes GENIE.md and memory.md if present)
+        system_prompt = build_system_prompt(workspace)
 
-            # 8. Offer to resume a previous session
-            resumed_messages = offer_resume(workspace)
+        # 8. Offer to resume a previous session
+        resumed_messages = offer_resume(workspace)
 
-            # 9. Create agent
-            from genie.agent import Agent
+        # 9. Create agent
+        from genie.agent import Agent
 
-            agent = Agent(llm, all_tools, system_prompt)
-            if resumed_messages:
-                agent.messages = resumed_messages
+        agent = Agent(llm, all_tools, system_prompt)
+        if resumed_messages:
+            agent.messages = resumed_messages
 
-            # 10. Enter the REPL loop (runs until /quit or Ctrl+D)
-            await repl_loop(agent, workspace, config)
+        # 10. Enter the REPL loop (runs until /quit or Ctrl+D)
+        await repl_loop(agent, workspace, config)
 
     except FileNotFoundError:
         console.print("[red]Error: Node.js is required for file system tools.[/red]")

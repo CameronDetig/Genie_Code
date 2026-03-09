@@ -67,7 +67,7 @@ The agent loop is explicit — no LangGraph, no `create_react_agent`:
 
 ## Requirements
 
-- Python 3.11+
+- Python 3.12 (recommended; 3.11+ minimum — Python 3.14 has known Pydantic v1 compatibility issues)
 - Node.js (for `npx @modelcontextprotocol/server-filesystem` and `npx tavily-mcp`)
 - API key for your chosen LLM provider (Anthropic, OpenAI, or Groq)
 - Tavily API key (optional, for web search — free at https://app.tavily.com)
@@ -84,8 +84,8 @@ cd genie_code
 # Install (editable, with dev deps)
 pip install -e ".[dev]"
 
-# Or install globally with pipx
-pipx install .
+# Or install globally with pipx (specify Python 3.12 to avoid Pydantic v1 issues)
+pipx install --python python3.12 .
 ```
 
 ---

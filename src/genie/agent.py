@@ -18,7 +18,7 @@ from langchain_core.tools import BaseTool
 from rich.console import Console
 
 from genie.streaming import display_tool_call, display_tool_result, stream_response
-from genie.utils import truncate
+from genie.utils import extract_text, truncate
 
 console = Console()
 
@@ -105,8 +105,9 @@ class Agent:
                 result = await self._execute_tool(name, args)
 
                 # Truncate long results to avoid filling the context window.
-                # The LLM still gets enough context to work with.
-                result = truncate(str(result))
+                # extract_text handles Anthropic's list-of-blocks content format;
+                # plain strings pass through unchanged.
+                result = truncate(extract_text(result))
 
                 # Show the (truncated) result to the user
                 display_tool_result(name, result)
@@ -146,7 +147,7 @@ class Agent:
             # ainvoke() works for both local @tool functions and MCP tools —
             # the interface is identical regardless of where the tool came from.
             result = await tool.ainvoke(args)
-            return str(result)
+            return extract_text(result)
         except Exception as e:
             # Return the error as a string so the LLM sees what went wrong.
             # Often the LLM will adjust its approach and retry correctly.

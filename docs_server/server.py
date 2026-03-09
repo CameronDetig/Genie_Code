@@ -14,6 +14,22 @@
 #
 # Spec reference: specs/langchain-docs-mcp-server.md § Module: docs_server/server.py
 
+import os
+import sys
+from pathlib import Path
+
+# When this file is run as a subprocess script (python docs_server/server.py),
+# Python adds docs_server/ to sys.path — not the project root.
+# We manually add the project root so that `from docs_server.indexer import ...`
+# resolves correctly regardless of where the process is invoked from.
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+# Suppress noisy output from sentence-transformers / HuggingFace before
+# those libraries are imported (env vars must be set before import time).
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
 from fastmcp import FastMCP
 
 from docs_server.indexer import RETRIEVAL_K, get_or_create_vectorstore
@@ -73,6 +89,7 @@ if __name__ == "__main__":
         print(f"Warning: {e}")
         print("Server will start but search_docs will return an error until docs are indexed.")
 
-    # Start the MCP server over stdio. The langchain-mcp-adapters client
-    # connects to this process and communicates via stdin/stdout.
-    mcp.run()
+    # Start the MCP server over stdio.
+    # show_banner=False suppresses the FastMCP startup box.
+    # log_level="WARNING" suppresses the INFO startup log line.
+    mcp.run(show_banner=False, log_level="WARNING")

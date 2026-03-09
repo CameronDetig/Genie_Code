@@ -39,6 +39,14 @@ def create_mcp_client_config(workspace: Path, tavily_api_key: str | None = None)
     # Structure: src/genie/tools/mcp_client.py → up 4 levels → project root → docs_server/
     docs_server_path = Path(__file__).parent.parent.parent.parent / "docs_server" / "server.py"
 
+    # Env vars applied to all Node.js/npx subprocesses to suppress startup noise:
+    #   npm_config_loglevel=silent  — hides npm deprecation warnings
+    #   NODE_NO_WARNINGS=1          — suppresses Node.js process warnings
+    node_quiet_env = {
+        "npm_config_loglevel": "silent",
+        "NODE_NO_WARNINGS": "1",
+    }
+
     config = {
         # Filesystem server: scoped to the workspace directory.
         # Provides: read_file, write_file, edit_file, list_directory, etc.
@@ -46,6 +54,7 @@ def create_mcp_client_config(workspace: Path, tavily_api_key: str | None = None)
             "command": "npx",
             "args": ["-y", "@modelcontextprotocol/server-filesystem", str(workspace)],
             "transport": "stdio",
+            "env": node_quiet_env,
         },
         # LangChain docs RAG server: our custom FastMCP server.
         # Provides: search_docs
@@ -65,7 +74,7 @@ def create_mcp_client_config(workspace: Path, tavily_api_key: str | None = None)
             "command": "npx",
             "args": ["-y", "tavily-mcp"],
             "transport": "stdio",
-            "env": {"TAVILY_API_KEY": tavily_api_key},
+            "env": {"TAVILY_API_KEY": tavily_api_key, **node_quiet_env},
         }
 
     return config
